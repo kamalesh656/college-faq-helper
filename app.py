@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 from flask import Flask, render_template, request
+from smalltalk import small_talk
 
 app = Flask(__name__)
 
@@ -79,6 +80,20 @@ def home():
         question = request.form.get("question", "").strip()
         sections = load_faq()
         answer, source, reply_class = find_answer(question, sections)
+
+        if reply_class == "" and source:
+            cleaned = " ".join(re.sub(r"[^a-z0-9\s]", " ", question.lower()).split())
+            for prefix in (
+                "good morning", "good afternoon", "good evening",
+                "vanakkam", "hello", "hey", "hii", "hi",
+            ):
+                if cleaned.startswith(prefix + " "):
+                    answer = f"{'Vanakkam' if prefix == 'vanakkam' else 'Hello'}! {answer}"
+                    break
+        elif question and reply_class in ("unknown", "error"):
+            chat_reply = small_talk(question)
+            if chat_reply:
+                answer, source, reply_class = chat_reply, "", ""
     return render_template(
         "index.html",
         question=question,
