@@ -14,9 +14,15 @@
     <input id="question" name="question" value="{{ question }}" autofocus>
     <button type="submit">Help veanuma mapla kealu</button>
   </form>
-  {% if question %}
-  <section class="reply">
-    <p>You asked: {{ question }}</p>
+  {% if answer %}
+  <section class="reply {{ reply_class }}">
+    {% if question %}
+    <p class="note">You asked: {{ question }}</p>
+    {% endif %}
+    <p>{{ answer }}</p>
+    {% if source %}
+    <p class="source">Source: {{ source }}</p>
+    {% endif %}
   </section>
   {% endif %}
 </main>
