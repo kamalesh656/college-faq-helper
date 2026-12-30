@@ -4,6 +4,7 @@ DOCS_DIR = Path(__file__).parent / "docs"
 TEAM_PATH = DOCS_DIR / "team.md"
 AI_USE_PATH = DOCS_DIR / "ai-use.md"
 INTENT_PATH = DOCS_DIR / "intent.md"
+UNITS_PATH = DOCS_DIR / "units.md"
 
 EXPECTED_ROLES = [
     "Product owner",
@@ -69,5 +70,27 @@ if INTENT_PATH.exists():
     assert any(
         line.strip().startswith("Approved by") for line in intent_text.splitlines()
     ), "Missing 'Approved by' line in docs/intent.md."
+
+# Check docs/units.md if it exists
+if UNITS_PATH.exists():
+    units_text = UNITS_PATH.read_text(encoding="utf-8")
+    units_rows = parse_table_rows(units_text, "docs/units.md")
+    unit_ids = [row[0] for row in units_rows]
+    assert unit_ids == ["U1", "U2", "U3", "U4"], (
+        f"Expected units U1, U2, U3, U4 in order in docs/units.md, found {unit_ids}."
+    )
+    all_reqs_text = " ".join(row[2] for row in units_rows)
+    for req_id in ("R1", "R2", "R3", "R4", "R5", "R6"):
+        assert req_id in all_reqs_text.replace(",", " ").split(), (
+            f"Requirement '{req_id}' is missing from docs/units.md."
+        )
+    for row in units_rows:
+        assert row[4], f"Empty 'Done when' cell for {row[0]} in docs/units.md."
+    assert any(
+        line.strip().startswith("Order matters") for line in units_text.splitlines()
+    ), "Missing 'Order matters' line in docs/units.md."
+    assert any(
+        line.strip().startswith("Approved by") for line in units_text.splitlines()
+    ), "Missing 'Approved by' line in docs/units.md."
 
 print("Documents OK.")
