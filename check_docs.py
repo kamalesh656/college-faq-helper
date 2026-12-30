@@ -5,6 +5,7 @@ TEAM_PATH = DOCS_DIR / "team.md"
 AI_USE_PATH = DOCS_DIR / "ai-use.md"
 INTENT_PATH = DOCS_DIR / "intent.md"
 UNITS_PATH = DOCS_DIR / "units.md"
+DESIGN_PATH = DOCS_DIR / "design.md"
 
 EXPECTED_ROLES = [
     "Product owner",
@@ -92,5 +93,72 @@ if UNITS_PATH.exists():
     assert any(
         line.strip().startswith("Approved by") for line in units_text.splitlines()
     ), "Missing 'Approved by' line in docs/units.md."
+
+# Check docs/design.md if it exists
+if DESIGN_PATH.exists():
+    design_text = DESIGN_PATH.read_text(encoding="utf-8")
+    design_lines = design_text.splitlines()
+    for heading in ("## Flow", "## Files", "## Routes", "## Decisions", "## Build route"):
+        assert heading in design_text, f"Missing heading '{heading}' in docs/design.md."
+
+    # Check each contiguous block of table lines has consistent "|" counts
+    blocks = []
+    current = []
+    for line in design_lines:
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            current.append(stripped)
+        elif current:
+            blocks.append(current)
+            current = []
+    if current:
+        blocks.append(current)
+    assert len(blocks) >= 2, "docs/design.md must contain Files and Routes tables."
+    for block in blocks:
+        counts = {row.count("|") for row in block}
+        assert len(counts) == 1, f"Inconsistent '|' counts in docs/design.md table block: {counts}"
+
+    # Check Files table rows appear exactly once
+    files_rows = [
+        [cell.strip() for cell in row.strip("|").split("|")]
+        for row in blocks[0][2:]
+    ]
+    file_names = [row[0] for row in files_rows]
+    expected_files = (
+        "app.py",
+        "service.py",
+        "faq.py",
+        "ai.py",
+        "limiter.py",
+        "data/faq.md",
+        "templates/index.html",
+        "static/style.css",
+        "tests/",
+    )
+    for name in expected_files:
+        assert file_names.count(name) == 1, (
+            f"Expected '{name}' exactly once in docs/design.md Files table, found {file_names.count(name)}."
+        )
+
+    # Check Routes table rows contain /, /api/ask, /health
+    routes_rows = [
+        [cell.strip() for cell in row.strip("|").split("|")]
+        for row in blocks[1][2:]
+    ]
+    route_names = [row[0] for row in routes_rows]
+    for route in ("/", "/api/ask", "/health"):
+        assert route in route_names, f"Missing route '{route}' in docs/design.md."
+
+    # Check exactly six numbered flow steps
+    import re
+    flow_steps = [line for line in design_lines if re.match(r"^\d+\.\s+", line.strip())]
+    assert len(flow_steps) == 6, f"Expected 6 numbered flow steps in docs/design.md, found {len(flow_steps)}."
+
+    assert any(
+        line.strip().startswith("Approved by") for line in design_lines
+    ), "Missing 'Approved by' line in docs/design.md."
+
+    if "(fill in)" in design_text:
+        print("WARNING: build route not filled in")
 
 print("Documents OK.")
